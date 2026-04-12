@@ -21,8 +21,14 @@ check_command() {
 
     if command -v "$cmd" &>/dev/null; then
         local version
-        version=$("$cmd" --version 2>/dev/null | head -1 || echo "unknown")
-        echo -e "${GREEN}[OK]${NC}   $label  - $version"
+        case "$cmd" in
+            kubectl) version=$(kubectl version --client 2>/dev/null | head -1) ;;
+            helm)    version="Helm $(helm version --short 2>/dev/null)" ;;
+            minikube) version="minikube $(minikube version --short 2>/dev/null)" ;;
+            trivy)   version=$(trivy --version 2>/dev/null | head -1) ;;
+            *)       version=$("$cmd" --version 2>/dev/null | head -1 || echo "unknown") ;;
+        esac
+        echo -e "${GREEN}[OK]${NC}   $label  - ${version:-unknown}"
     else
         if [[ "$required" == "true" ]]; then
             echo -e "${RED}[MISSING]${NC} $label"

@@ -20,7 +20,7 @@ APP VERSION: {{ .Chart.AppVersion }}
   echo "HumHub URL: http://$SERVICE_IP:{{ .Values.service.ports.http }}/"
 {{- else }}
   kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "humhub.fullname" . }} 8080:{{ .Values.service.ports.http }}
-  echo "HumHub URL: http://127.0.0.1:8080/"
+  echo "HumHub URL: http://localhost:8080/"
 {{- end }}
 
 2. Login with the following credentials:

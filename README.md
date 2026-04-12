@@ -23,19 +23,40 @@ This project supports two ways to operate:
 - **Manual**  - follow the commands in each section below, copy-paste into your terminal
 - **Automated**  - run the numbered scripts in `scripts/` which execute the same steps with progress output and health checks
 
-| Step | Manual | Automated |
-|------|--------|-----------|
-| Check prerequisites | (see list above) | `./scripts/00-check-prerequisites.sh` |
-| Build image | `docker build ...` | `./scripts/01-build-image.sh` |
-| Start (Compose) | `docker compose up -d` | `./scripts/02-compose-up.sh` |
-| Stop (Compose) | `docker compose down` | `./scripts/03-compose-down.sh` |
-| View logs | `docker compose logs -f` | `./scripts/04-compose-logs.sh [service]` |
-| Scan image | `trivy image ...` | `./scripts/05-scan-image.sh [table\|json\|full]` |
-| Deploy (Helm) | `helm install ...` | `./scripts/06-helm-deploy.sh` |
-| Undeploy (Helm) | `helm uninstall ...` | `./scripts/07-helm-undeploy.sh` |
-| Status (Helm) | `helm status ...` | `./scripts/08-helm-status.sh` |
-| Package deliverables | `tar -czf ...` | `./scripts/09-package.sh [output-dir]` |
-| Full cleanup | (see Cleanup section) | `./scripts/99-cleanup.sh` |
+| # | Step | Manual | Automated |
+|---|------|--------|-----------|
+| 0 | Check prerequisites | (see list above) | `./scripts/00-check-prerequisites.sh` |
+| 1 | Build image | `docker build ...` (Step 1) | `./scripts/01-build-image.sh` |
+| 2 | Start Compose | `docker compose up -d` (Step 2) | `./scripts/02-compose-up.sh` |
+| - | Stop Compose | `docker compose down` (Step 2) | `./scripts/03-compose-down.sh` |
+| - | View logs | `docker compose logs -f` | `./scripts/04-compose-logs.sh [service]` |
+| 3 | Scan image | `trivy image ...` (Step 3) | `./scripts/05-scan-image.sh [table\|json\|full]` |
+| 4 | Deploy to K8s | `helm install ...` (Step 4) | `./scripts/06-helm-deploy.sh` |
+| - | Undeploy from K8s | `helm uninstall ...` | `./scripts/07-helm-undeploy.sh` |
+| - | Helm status | `helm status ...` | `./scripts/08-helm-status.sh` |
+| - | Port-forward to K8s service | `kubectl port-forward ...` | `./scripts/10-port-forward.sh [svc] [local] [remote]` |
+| 5 | Re-deploy reusing existing PVC | `helm install ... --set persistence.existingClaim=humhub` | `./scripts/11-helm-redeploy.sh` |
+| - | Package deliverables | `tar -czf ...` | `./scripts/09-package.sh [output-dir]` |
+| - | Full cleanup | (see Cleanup section) | `./scripts/99-cleanup.sh` |
+
+### Minimum end-to-end flow (automated)
+
+The shortest path to evaluate the project from build through persistence test:
+
+```bash
+./scripts/01-build-image.sh                # Build the image
+./scripts/06-helm-deploy.sh                # Deploy to Kubernetes
+./scripts/10-port-forward.sh               # Port-forward (Ctrl+C when done)
+                                           #   Open http://localhost:8080
+                                           #   Log in admin/admin123, create a space
+./scripts/07-helm-undeploy.sh              # Uninstall (HumHub PVC is kept)
+./scripts/11-helm-redeploy.sh              # Re-deploy reusing the existing PVC
+./scripts/10-port-forward.sh               # Port-forward again (Ctrl+C when done)
+                                           #   Open http://localhost:8080
+                                           #   Confirm the space is still there
+./scripts/99-cleanup.sh                    # Full cleanup: Helm release, PVCs,
+                                           #   image, and chart dependencies
+```
 
 Scripts accept configuration via environment variables (see each script header). Example:
 
@@ -43,9 +64,20 @@ Scripts accept configuration via environment variables (see each script header).
 HUMHUB_IMAGE_NAME=myregistry/humhub HUMHUB_IMAGE_TAG=latest ./scripts/01-build-image.sh
 ```
 
-## Quick Start  - Docker Compose
+## Step 1: Build the Container Image
 
-The fastest way to get HumHub running locally:
+```bash
+cd humhub-container/
+docker build -t humhub:1.18.2 .
+```
+
+### Multi-Architecture Build
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/humhub:1.18.2 --push .
+```
+
+## Step 2: Verify with Docker Compose
 
 ```bash
 cd humhub-infra/
@@ -54,7 +86,7 @@ docker compose up -d
 
 This starts:
 - **MariaDB 12.2.2**  - `bitnami/mariadb` (pinned by digest) with a `bitnami_humhub` database
-- **HumHub**  - accessible at `http://localhost:80`
+- **HumHub**  - accessible at `http://localhost:8080`
 
 Default admin credentials: `admin` / `admin123`
 
@@ -76,58 +108,31 @@ Override environment variables in `docker-compose.yml`:
 | `HUMHUB_SKIP_BOOTSTRAP` | `false` | Skip initial setup wizard |
 | `ALLOW_EMPTY_PASSWORD` | (unset) | Allow empty passwords (dev only) |
 
-## Building the Container Image
+### Stop Compose
 
 ```bash
-cd humhub-container/
-docker build -t humhub:1.18.2 .
+cd humhub-infra/
+docker compose down -v
 ```
 
-### Multi-Architecture Build
+## Step 3: Scan the Image for Vulnerabilities
+
+Scan the built container image for security vulnerabilities before deploying:
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/humhub:1.18.2 --push .
+# Scan for HIGH and CRITICAL vulnerabilities
+trivy image humhub:1.18.2 --severity HIGH,CRITICAL
+
+# Full scan with all severity levels
+trivy image humhub:1.18.2
+
+# Output as JSON for CI integration
+trivy image humhub:1.18.2 --severity HIGH,CRITICAL --format json --output trivy-report.json
 ```
 
-### Container Architecture
+Run this after every container build. Address any HIGH or CRITICAL findings before deploying to production.
 
-The container follows Bitnami conventions:
-
-- **Base:** `bitnami/minideb:bookworm` (Debian 12 minimal)
-- **Non-root:** Runs as UID 1001, ports 8080/8443
-- **Components:** PHP 8.4, Apache 2.4, MariaDB client (from Bitnami Stacksmith tarballs)
-- **HumHub:** Downloaded from `download.humhub.com`
-
-### Directory Layout
-
-```
-/opt/bitnami/humhub/          # App root
-/opt/bitnami/apache/          # Apache 2.4
-/opt/bitnami/php/             # PHP 8.4
-/opt/bitnami/mysql/           # MariaDB client
-/opt/bitnami/scripts/         # All setup scripts
-/bitnami/humhub/              # Persistence volume mount
-```
-
-### Persistence
-
-Data persisted across container restarts (mounted at `/bitnami/humhub`):
-
-- `uploads/`  - user-uploaded files
-- `protected/config/`  - dynamic configuration
-- `protected/runtime/`  - runtime cache
-- `themes/`  - custom themes
-- `assets/`  - generated assets
-
-### Post-Init Hooks
-
-Place custom scripts in `/docker-entrypoint-initdb.d/`:
-
-- `.sh` files  - executed as shell scripts
-- `.php` files  - executed with PHP CLI
-- `.sql` files  - executed against the database
-
-## Kubernetes Deployment with Helm
+## Step 4: Deploy to Kubernetes with Helm
 
 ### Install
 
@@ -144,9 +149,9 @@ helm install humhub . \
   --set image.repository=humhub \
   --set image.tag=1.18.2 \
   --set image.pullPolicy=Never \
-  --set humhubAdminPassword=mypassword \
-  --set mariadb.auth.password=dbpassword \
-  --set mariadb.auth.rootPassword=rootpassword \
+  --set humhubAdminPassword=admin123 \
+  --set mariadb.auth.password=humhubdb123 \
+  --set mariadb.auth.rootPassword=rootpass123 \
   --set mariadb.image.tag=latest
 ```
 
@@ -154,8 +159,13 @@ helm install humhub . \
 
 ```bash
 kubectl port-forward svc/humhub 8080:80
-# Open http://127.0.0.1:8080/
+# Or use the helper script:
+./scripts/10-port-forward.sh
 ```
+
+Open `http://localhost:8080/` and log in with `admin` / `admin123`. Press `Ctrl+C` to stop forwarding.
+
+The script accepts optional arguments: `./scripts/10-port-forward.sh [service] [local-port] [remote-port]`. Defaults are `humhub 8080 80`.
 
 ### Key Helm Values
 
@@ -194,22 +204,82 @@ helm uninstall humhub
 kubectl delete pvc -l app.kubernetes.io/instance=humhub
 ```
 
-## Vulnerability Scanning
+## Step 5: Verify Persistence
 
-Scan the built container image for security vulnerabilities:
+The HumHub PVC has a `helm.sh/resource-policy: keep` annotation, so `helm uninstall` leaves it intact. You can prove that data survives a full re-deployment.
+
+**a) Create some data in HumHub:**
+
+While Step 4's port-forward is running, log in with `admin` / `admin123` and create a new space (e.g., "Test Space") via the HumHub UI. Then press `Ctrl+C` to stop the port-forward.
+
+**b) Uninstall the release (PVCs are kept):**
 
 ```bash
-# Scan for HIGH and CRITICAL vulnerabilities
-trivy image humhub:1.18.2 --severity HIGH,CRITICAL
-
-# Full scan with all severity levels
-trivy image humhub:1.18.2
-
-# Output as JSON for CI integration
-trivy image humhub:1.18.2 --severity HIGH,CRITICAL --format json --output trivy-report.json
+helm uninstall humhub
 ```
 
-Run this after every container build. Address any HIGH or CRITICAL findings before deploying to production.
+You will see `These resources were kept due to the resource policy: [PersistentVolumeClaim] humhub`.
+
+**c) Reinstall with the existing PVC:**
+
+```bash
+./scripts/11-helm-redeploy.sh
+```
+
+This wraps `helm upgrade --install` with `--set persistence.existingClaim=humhub` so the new release reuses the kept volume. HumHub logs will show `Persisted data detected. Restoring...` instead of running the install wizard:
+
+```bash
+kubectl logs deploy/humhub | grep "Persisted data"
+```
+
+**d) Verify the space is still there:**
+
+```bash
+kubectl port-forward svc/humhub 8080:80
+# Or: ./scripts/10-port-forward.sh
+```
+
+Open `http://localhost:8080/`, log in with `admin` / `admin123`, and confirm the space you created in step (a) is still listed.
+
+## Container Reference
+
+### Architecture
+
+The container follows Bitnami conventions:
+
+- **Base:** `bitnami/minideb:bookworm` (Debian 12 minimal)
+- **Non-root:** Runs as UID 1001, ports 8080/8443
+- **Components:** PHP 8.4, Apache 2.4, MariaDB client (from Bitnami Stacksmith tarballs)
+- **HumHub:** Downloaded from `download.humhub.com`
+
+### Directory Layout
+
+```
+/opt/bitnami/humhub/          # App root
+/opt/bitnami/apache/          # Apache 2.4
+/opt/bitnami/php/             # PHP 8.4
+/opt/bitnami/mysql/           # MariaDB client
+/opt/bitnami/scripts/         # All setup scripts
+/bitnami/humhub/              # Persistence volume mount
+```
+
+### Persistence
+
+Data persisted across container restarts (mounted at `/bitnami/humhub`):
+
+- `uploads/`  - user-uploaded files
+- `protected/config/`  - dynamic configuration
+- `protected/runtime/`  - runtime cache
+- `themes/`  - custom themes
+- `assets/`  - generated assets
+
+### Post-Init Hooks
+
+Place custom scripts in `/docker-entrypoint-initdb.d/`:
+
+- `.sh` files  - executed as shell scripts
+- `.php` files  - executed with PHP CLI
+- `.sql` files  - executed against the database
 
 ## Packaging Deliverables
 

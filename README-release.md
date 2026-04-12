@@ -49,7 +49,7 @@ docker compose -f humhub-infra/docker-compose.yml up -d
 
 This starts:
 - **MariaDB 12.2.2**  - `bitnami/mariadb` with a `bitnami_humhub` database
-- **HumHub**  - accessible at `http://localhost:80`
+- **HumHub**  - accessible at `http://localhost:8080`
 
 Default admin credentials: `admin` / `admin123`
 
@@ -65,7 +65,7 @@ You should see the setup complete with `** Starting Apache **`. Press `Ctrl+C` t
 
 ### Verify
 
-Open `http://localhost:80` in a browser. You should see the HumHub login page.
+Open `http://localhost:8080` in a browser. You should see the HumHub login page.
 
 ### Stop
 
@@ -95,7 +95,21 @@ Override environment variables in `docker-compose.yml`:
 | `HUMHUB_SKIP_BOOTSTRAP` | `false` | Skip initial setup wizard |
 | `ALLOW_EMPTY_PASSWORD` | `yes` | Allow empty DB password (dev only) |
 
-## Step 3: Deploy to Kubernetes with Helm
+## Step 3: Scan the Image for Vulnerabilities
+
+```bash
+trivy image humhub:1.18.2 --severity HIGH,CRITICAL
+```
+
+Address any HIGH or CRITICAL findings before deploying to production.
+
+## Step 4: Deploy to Kubernetes with Helm
+
+Stop Docker Compose first if it is still running:
+
+```bash
+docker compose -f humhub-infra/docker-compose.yml down -v
+```
 
 ```bash
 # Download MariaDB and common subcharts
@@ -107,9 +121,9 @@ helm install humhub humhub-infra/humhub/ \
   --set image.repository=humhub \
   --set image.tag=1.18.2 \
   --set image.pullPolicy=Never \
-  --set humhubAdminPassword=mypassword \
-  --set mariadb.auth.password=dbpassword \
-  --set mariadb.auth.rootPassword=rootpassword \
+  --set humhubAdminPassword=admin123 \
+  --set mariadb.auth.password=humhubdb123 \
+  --set mariadb.auth.rootPassword=rootpass123 \
   --set mariadb.image.tag=latest \
   --wait --timeout 15m
 ```
@@ -122,7 +136,7 @@ helm install humhub humhub-infra/humhub/ \
 kubectl port-forward svc/humhub 8080:80
 ```
 
-This runs in the foreground. While it is running, open `http://127.0.0.1:8080/` in your browser. Press `Ctrl+C` to stop forwarding.
+This runs in the foreground. While it is running, open `http://localhost:8080/` in your browser and log in with `admin` / `admin123`. Press `Ctrl+C` to stop forwarding.
 
 ### Check Status
 
@@ -166,11 +180,51 @@ helm uninstall humhub
 kubectl delete pvc -l app.kubernetes.io/instance=humhub
 ```
 
-## Vulnerability Scanning
+## Step 5: Verify Persistence
+
+The HumHub PVC has a `helm.sh/resource-policy: keep` annotation, so `helm uninstall` leaves it intact. You can prove that data survives a full re-deployment.
+
+**a) Create some data in HumHub:**
+
+While Step 4's port-forward is running, log in with `admin` / `admin123` and create a new space (e.g., "Test Space") via the HumHub UI. Then press `Ctrl+C` to stop the port-forward.
+
+**b) Uninstall the release (PVCs are kept):**
 
 ```bash
-trivy image humhub:1.18.2 --severity HIGH,CRITICAL
+helm uninstall humhub
 ```
+
+You will see `These resources were kept due to the resource policy: [PersistentVolumeClaim] humhub`.
+
+**c) Reinstall with the existing PVC:**
+
+```bash
+helm install humhub humhub-infra/humhub/ \
+  --set image.registry="" \
+  --set image.repository=humhub \
+  --set image.tag=1.18.2 \
+  --set image.pullPolicy=Never \
+  --set humhubAdminPassword=admin123 \
+  --set mariadb.auth.password=humhubdb123 \
+  --set mariadb.auth.rootPassword=rootpass123 \
+  --set mariadb.image.tag=latest \
+  --set persistence.existingClaim=humhub \
+  --wait --timeout 15m
+```
+
+HumHub logs will show `Persisted data detected. Restoring...` instead of running the install wizard:
+
+```bash
+kubectl logs deploy/humhub | grep "Persisted data"
+```
+
+**d) Verify the space is still there:**
+
+```bash
+kubectl port-forward svc/humhub 8080:80
+```
+
+Open `http://localhost:8080/`, log in with `admin` / `admin123`, and confirm the space you created in step (a) is still listed.
 
 ## Container Architecture
 

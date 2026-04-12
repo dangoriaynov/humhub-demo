@@ -6,7 +6,8 @@ set -o pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-CHART_DIR="$PROJECT_DIR/humhub-infra/humhub"
+INFRA_DIR="$PROJECT_DIR/humhub-infra"
+CHART_DIR="$INFRA_DIR/humhub"
 
 RELEASE_NAME="${HUMHUB_RELEASE_NAME:-humhub}"
 NAMESPACE="${HUMHUB_NAMESPACE:-default}"
@@ -21,6 +22,14 @@ echo "Release:   ${RELEASE_NAME}"
 echo "Namespace: ${NAMESPACE}"
 echo "Chart:     ${CHART_DIR}"
 echo ""
+
+# Check if Docker Compose stack is running
+if docker compose -f "$INFRA_DIR/docker-compose.yml" ps --quiet 2>/dev/null | grep -q .; then
+    echo "WARNING: Docker Compose stack is still running."
+    echo "Stopping it before Helm deployment..."
+    docker compose -f "$INFRA_DIR/docker-compose.yml" down -v
+    echo ""
+fi
 
 # Check cluster connectivity
 if ! kubectl cluster-info &>/dev/null; then
@@ -55,5 +64,5 @@ helm status "$RELEASE_NAME" --namespace "$NAMESPACE"
 echo ""
 echo "--- Access HumHub ---"
 echo "kubectl port-forward --namespace $NAMESPACE svc/$RELEASE_NAME 8080:80"
-echo "Then open: http://127.0.0.1:8080/"
+echo "Then open: http://localhost:8080/"
 echo "Login: admin / ${ADMIN_PASSWORD}"

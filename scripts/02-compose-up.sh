@@ -35,7 +35,7 @@ done
 echo -n "HumHub: "
 retries=60
 for ((i = 1; i <= retries; i++)); do
-    if curl -s -o /dev/null -w '%{http_code}' http://localhost:80 2>/dev/null | grep -q '[23]'; then
+    if curl -s -o /dev/null -w '%{http_code}' http://localhost:8080 2>/dev/null | grep -q '[23]'; then
         echo "ready"
         break
     fi
@@ -49,5 +49,5 @@ echo ""
 echo "=== Services ==="
 docker compose -f "$INFRA_DIR/docker-compose.yml" ps
 echo ""
-echo "HumHub is available at: http://localhost:80"
+echo "HumHub is available at: http://localhost:8080"
 echo "Admin login: admin / admin123"
