@@ -80,13 +80,13 @@ humhub_initialize() {
 
     info "Fresh installation detected. Running setup wizard..."
 
-    # Create dynamic.php if missing — required for Yii bootstrap and module discovery
+    # Create dynamic.php if missing  - required for Yii bootstrap and module discovery
     if [[ ! -f "${HUMHUB_CONF_DIR}/dynamic.php" ]]; then
         info "Creating initial dynamic.php..."
         echo "<?php return [];" > "${HUMHUB_CONF_DIR}/dynamic.php"
     fi
 
-    # Register installer console commands — the installer module in HumHub 1.18.x
+    # Register installer console commands  - the installer module in HumHub 1.18.x
     # does not include a consoleControllerMap in its config.php, so the CLI commands
     # (installer/write-db-config, installer/install-db, etc.) are not discoverable.
     # We patch the module config to register them, same approach as other core modules.

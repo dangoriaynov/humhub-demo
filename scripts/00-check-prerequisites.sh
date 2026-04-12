@@ -22,7 +22,7 @@ check_command() {
     if command -v "$cmd" &>/dev/null; then
         local version
         version=$("$cmd" --version 2>/dev/null | head -1 || echo "unknown")
-        echo -e "${GREEN}[OK]${NC}   $label — $version"
+        echo -e "${GREEN}[OK]${NC}   $label  - $version"
     else
         if [[ "$required" == "true" ]]; then
             echo -e "${RED}[MISSING]${NC} $label"
@@ -33,7 +33,7 @@ check_command() {
     fi
 }
 
-echo "=== HumHub Deployment — Prerequisite Check ==="
+echo "=== HumHub Deployment  - Prerequisite Check ==="
 echo ""
 
 echo "--- Required ---"
@@ -41,7 +41,7 @@ check_command docker "Docker"
 
 # Docker Compose is a subcommand (docker compose), not a standalone binary
 if docker compose version &>/dev/null; then
-    echo -e "${GREEN}[OK]${NC}   Docker Compose — $(docker compose version --short 2>/dev/null)"
+    echo -e "${GREEN}[OK]${NC}   Docker Compose  - $(docker compose version --short 2>/dev/null)"
 else
     echo -e "${RED}[MISSING]${NC} Docker Compose (v2 plugin)"
     errors=$((errors + 1))

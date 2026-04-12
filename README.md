@@ -20,8 +20,8 @@ Verify everything is installed:
 
 This project supports two ways to operate:
 
-- **Manual** — follow the commands in each section below, copy-paste into your terminal
-- **Automated** — run the numbered scripts in `scripts/` which execute the same steps with progress output and health checks
+- **Manual**  - follow the commands in each section below, copy-paste into your terminal
+- **Automated**  - run the numbered scripts in `scripts/` which execute the same steps with progress output and health checks
 
 | Step | Manual | Automated |
 |------|--------|-----------|
@@ -43,7 +43,7 @@ Scripts accept configuration via environment variables (see each script header).
 HUMHUB_IMAGE_NAME=myregistry/humhub HUMHUB_IMAGE_TAG=latest ./scripts/01-build-image.sh
 ```
 
-## Quick Start — Docker Compose
+## Quick Start  - Docker Compose
 
 The fastest way to get HumHub running locally:
 
@@ -53,8 +53,8 @@ docker compose up -d
 ```
 
 This starts:
-- **MariaDB 12.2.2** — `bitnami/mariadb` (pinned by digest) with a `bitnami_humhub` database
-- **HumHub** — accessible at `http://localhost:80`
+- **MariaDB 12.2.2**  - `bitnami/mariadb` (pinned by digest) with a `bitnami_humhub` database
+- **HumHub**  - accessible at `http://localhost:80`
 
 Default admin credentials: `admin` / `admin123`
 
@@ -113,19 +113,19 @@ The container follows Bitnami conventions:
 
 Data persisted across container restarts (mounted at `/bitnami/humhub`):
 
-- `uploads/` — user-uploaded files
-- `protected/config/` — dynamic configuration
-- `protected/runtime/` — runtime cache
-- `themes/` — custom themes
-- `assets/` — generated assets
+- `uploads/`  - user-uploaded files
+- `protected/config/`  - dynamic configuration
+- `protected/runtime/`  - runtime cache
+- `themes/`  - custom themes
+- `assets/`  - generated assets
 
 ### Post-Init Hooks
 
 Place custom scripts in `/docker-entrypoint-initdb.d/`:
 
-- `.sh` files — executed as shell scripts
-- `.php` files — executed with PHP CLI
-- `.sql` files — executed against the database
+- `.sh` files  - executed as shell scripts
+- `.php` files  - executed with PHP CLI
+- `.sql` files  - executed against the database
 
 ## Kubernetes Deployment with Helm
 
@@ -253,8 +253,8 @@ rm -rf humhub-infra/humhub/charts/ humhub-infra/humhub/Chart.lock
 
 ## Architecture Decisions
 
-- **Single-replica Deployment** — horizontal scaling requires ReadWriteMany storage, beyond current scope
-- **Wizard automated via Yii CLI** — uses HumHub's built-in installer commands, verified from source
-- **MariaDB over MySQL** — Bitnami removed `bitnami/mysql` from Docker Hub (Aug 2025); MariaDB is a drop-in replacement, supported by HumHub
-- **Bitnami Stacksmith tarballs** — PHP, Apache, MariaDB client downloaded from `downloads.bitnami.com` with SHA256 verification
-- **Non-root container** — runs as UID 1001 with NSS wrapper for OpenShift compatibility
+- **Single-replica Deployment**  - horizontal scaling requires ReadWriteMany storage, beyond current scope
+- **Wizard automated via Yii CLI**  - uses HumHub's built-in installer commands, verified from source
+- **MariaDB over MySQL**  - Bitnami removed `bitnami/mysql` from Docker Hub (Aug 2025); MariaDB is a drop-in replacement, supported by HumHub
+- **Bitnami Stacksmith tarballs**  - PHP, Apache, MariaDB client downloaded from `downloads.bitnami.com` with SHA256 verification
+- **Non-root container**  - runs as UID 1001 with NSS wrapper for OpenShift compatibility

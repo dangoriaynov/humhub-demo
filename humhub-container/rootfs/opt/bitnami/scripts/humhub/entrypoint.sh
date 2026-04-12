@@ -22,7 +22,7 @@ print_welcome_page
 # Configure libnss_wrapper for non-root
 if ! am_i_root; then
     export LNAME="humhub"
-    # Find libnss_wrapper.so — installed via apt (system path) or in /opt/bitnami/common/lib
+    # Find libnss_wrapper.so  - installed via apt (system path) or in /opt/bitnami/common/lib
     NSS_WRAPPER_LIB="$(find /usr/lib /opt/bitnami/common/lib -name 'libnss_wrapper.so' 2>/dev/null | head -1)"
     if [[ -n "$NSS_WRAPPER_LIB" ]]; then
         export LD_PRELOAD="$NSS_WRAPPER_LIB"

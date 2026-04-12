@@ -3,7 +3,7 @@
 
 services:
   mariadb:
-    # MariaDB 12.2.2 — pinned by digest for reproducibility
+    # MariaDB 12.2.2  - pinned by digest for reproducibility
     # Bitnami free tier only publishes the 'latest' tag
     image: docker.io/bitnami/mariadb@sha256:a0a6dcf1c55ccb11121d7eca263959dfe5ab44f9444ca2e2712ed3aa565ca3e5
     volumes:

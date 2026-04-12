@@ -4,9 +4,9 @@ Automated deployment of [HumHub](https://www.humhub.com) (v1.18.2) on Kubernetes
 
 ## Deliverables
 
-- **humhub-container.tar.gz** — Dockerfile and all container files for `docker build`
-- **humhub-infra.tar.gz** — Docker Compose file and Helm chart for Kubernetes deployment
-- **README.md** — this file
+- **humhub-container.tar.gz**  - Dockerfile and all container files for `docker build`
+- **humhub-infra.tar.gz**  - Docker Compose file and Helm chart for Kubernetes deployment
+- **README.md**  - this file
 
 ## Prerequisites
 
@@ -48,12 +48,12 @@ docker compose -f humhub-infra/docker-compose.yml up -d
 ```
 
 This starts:
-- **MariaDB 12.2.2** — `bitnami/mariadb` with a `bitnami_humhub` database
-- **HumHub** — accessible at `http://localhost:80`
+- **MariaDB 12.2.2**  - `bitnami/mariadb` with a `bitnami_humhub` database
+- **HumHub**  - accessible at `http://localhost:80`
 
 Default admin credentials: `admin` / `admin123`
 
-The installation wizard runs automatically on first boot — no manual setup needed.
+The installation wizard runs automatically on first boot  - no manual setup needed.
 
 ### Check Logs
 
@@ -196,19 +196,19 @@ The container follows Bitnami conventions:
 
 Data persisted across container restarts (mounted at `/bitnami/humhub`):
 
-- `uploads/` — user-uploaded files
-- `protected/config/` — dynamic configuration
-- `protected/runtime/` — runtime cache
-- `themes/` — custom themes
-- `assets/` — generated assets
+- `uploads/`  - user-uploaded files
+- `protected/config/`  - dynamic configuration
+- `protected/runtime/`  - runtime cache
+- `themes/`  - custom themes
+- `assets/`  - generated assets
 
 ### Post-Init Hooks
 
 Place custom scripts in `/docker-entrypoint-initdb.d/`:
 
-- `.sh` files — executed as shell scripts
-- `.php` files — executed with PHP CLI
-- `.sql` files — executed against the database
+- `.sh` files  - executed as shell scripts
+- `.php` files  - executed with PHP CLI
+- `.sql` files  - executed against the database
 
 ## Cleanup
 
@@ -231,8 +231,8 @@ rm -rf humhub-infra/humhub/charts/ humhub-infra/humhub/Chart.lock
 
 ## Architecture Decisions
 
-- **Single-replica Deployment** — horizontal scaling requires ReadWriteMany storage, beyond current scope
-- **Wizard automated via Yii CLI** — uses HumHub's built-in installer commands, verified from source
-- **MariaDB over MySQL** — Bitnami removed `bitnami/mysql` from Docker Hub (Aug 2025); MariaDB is a drop-in replacement, supported by HumHub
-- **Bitnami Stacksmith tarballs** — PHP, Apache, MariaDB client downloaded from `downloads.bitnami.com` with SHA256 verification
-- **Non-root container** — runs as UID 1001 with NSS wrapper for OpenShift compatibility
+- **Single-replica Deployment**  - horizontal scaling requires ReadWriteMany storage, beyond current scope
+- **Wizard automated via Yii CLI**  - uses HumHub's built-in installer commands, verified from source
+- **MariaDB over MySQL**  - Bitnami removed `bitnami/mysql` from Docker Hub (Aug 2025); MariaDB is a drop-in replacement, supported by HumHub
+- **Bitnami Stacksmith tarballs**  - PHP, Apache, MariaDB client downloaded from `downloads.bitnami.com` with SHA256 verification
+- **Non-root container**  - runs as UID 1001 with NSS wrapper for OpenShift compatibility
