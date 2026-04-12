@@ -36,6 +36,7 @@ This project supports two ways to operate:
 | - | Helm status | `helm status ...` | `./scripts/08-helm-status.sh` |
 | - | Port-forward to K8s service | `kubectl port-forward ...` | `./scripts/10-port-forward.sh [svc] [local] [remote]` |
 | 5 | Re-deploy reusing existing PVC | `helm install ... --set persistence.existingClaim=humhub` | `./scripts/11-helm-redeploy.sh` |
+| - | (Re-)create GitHub Release | `gh release create ...` | `./scripts/12-github-release.sh` |
 | - | Package deliverables | `tar -czf ...` | `./scripts/09-package.sh [output-dir]` |
 | - | Full cleanup | (see Cleanup section) | `./scripts/99-cleanup.sh` |
 
