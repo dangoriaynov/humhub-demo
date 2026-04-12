@@ -1,0 +1,42 @@
+name: Build and Package
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
+      - name: Check prerequisites
+        run: ./scripts/00-check-prerequisites.sh
+
+      - name: Build container image
+        run: ./scripts/01-build-image.sh
+
+      - name: Scan image for vulnerabilities
+        run: ./scripts/05-scan-image.sh
+
+      - name: Package deliverables
+        run: ./scripts/09-package.sh .
+
+      - name: Upload humhub-container.tar.gz
+        uses: actions/upload-artifact@v4
+        with:
+          name: humhub-container
+          path: humhub-container.tar.gz
+
+      - name: Upload humhub-infra.tar.gz
+        uses: actions/upload-artifact@v4
+        with:
+          name: humhub-infra
+          path: humhub-infra.tar.gz

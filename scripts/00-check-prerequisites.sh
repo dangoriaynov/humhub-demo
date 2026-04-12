@@ -17,15 +17,19 @@ errors=0
 check_command() {
     local cmd="$1"
     local label="${2:-$cmd}"
-    local min_version="${3:-}"
+    local required="${3:-true}"
 
     if command -v "$cmd" &>/dev/null; then
         local version
         version=$("$cmd" --version 2>/dev/null | head -1 || echo "unknown")
         echo -e "${GREEN}[OK]${NC}   $label — $version"
     else
-        echo -e "${RED}[MISSING]${NC} $label"
-        errors=$((errors + 1))
+        if [[ "$required" == "true" ]]; then
+            echo -e "${RED}[MISSING]${NC} $label"
+            errors=$((errors + 1))
+        else
+            echo -e "${YELLOW}[MISSING]${NC} $label (optional)"
+        fi
     fi
 }
 
@@ -45,13 +49,13 @@ fi
 
 echo ""
 echo "--- Required for Kubernetes ---"
-check_command kubectl "kubectl"
-check_command helm "Helm"
-check_command minikube "minikube (or other K8s cluster)"
+check_command kubectl "kubectl" false
+check_command helm "Helm" false
+check_command minikube "minikube (or other K8s cluster)" false
 
 echo ""
 echo "--- Optional ---"
-check_command trivy "Trivy (vulnerability scanner)"
+check_command trivy "Trivy (vulnerability scanner)" false
 
 echo ""
 echo "--- Project Structure ---"
