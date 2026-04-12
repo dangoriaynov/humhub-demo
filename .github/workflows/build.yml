@@ -29,20 +29,23 @@ jobs:
       - name: Package deliverables
         run: ./scripts/09-package.sh .
 
-      - name: Upload humhub-container.tar.gz
+      - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: humhub-container
-          path: humhub-container.tar.gz
+          name: deliverables
+          path: |
+            humhub-container.tar.gz
+            humhub-infra.tar.gz
+            README.md
 
-      - name: Upload humhub-infra.tar.gz
-        uses: actions/upload-artifact@v7
-        with:
-          name: humhub-infra
-          path: humhub-infra.tar.gz
-
-      - name: Upload README.md
-        uses: actions/upload-artifact@v7
-        with:
-          name: README
-          path: README.md
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            humhub-container.tar.gz \
+            humhub-infra.tar.gz \
+            README.md \
+            --title "HumHub ${{ github.ref_name }}" \
+            --notes "Deliverables for HumHub Bitnami container deployment."
