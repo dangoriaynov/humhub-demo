@@ -29,6 +29,9 @@ jobs:
       - name: Package deliverables
         run: ./scripts/09-package.sh .
 
+      - name: Prepare release README
+        run: cp README-release.md README.md.release
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -36,13 +39,14 @@ jobs:
           path: |
             humhub-container.tar.gz
             humhub-infra.tar.gz
-            README.md
+            README.md.release
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp README-release.md README.md
           gh release create "${{ github.ref_name }}" \
             humhub-container.tar.gz \
             humhub-infra.tar.gz \
