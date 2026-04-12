@@ -115,6 +115,12 @@ externalDatabase:
   database: bitnami_humhub
   existingSecret: ""
 
+## @section Metrics parameters
+metrics:
+  enabled: false
+  port: 9117
+  path: /metrics
+
 ## @section NetworkPolicy parameters
 networkPolicy:
   enabled: false

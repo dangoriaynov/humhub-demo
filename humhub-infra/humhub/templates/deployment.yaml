@@ -13,6 +13,12 @@ spec:
   template:
     metadata:
       labels: {{- include "humhub.labels" . | nindent 8 }}
+      {{- if .Values.metrics.enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.metrics.port | quote }}
+        prometheus.io/path: {{ .Values.metrics.path | quote }}
+      {{- end }}
     spec:
       {{- if .Values.podSecurityContext.enabled }}
       securityContext:
@@ -94,6 +100,10 @@ spec:
           volumeMounts:
             - name: humhub-data
               mountPath: /bitnami/humhub
+            - name: humhub-config
+              mountPath: /opt/bitnami/apache/conf/vhosts/humhub-vhost.conf
+              subPath: humhub-vhost.conf
+              readOnly: true
             {{- range .Values.extraVolumeMounts }}
             - {{- toYaml . | nindent 14 }}
             {{- end }}
@@ -105,6 +115,9 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        - name: humhub-config
+          configMap:
+            name: {{ include "humhub.fullname" . }}-config
         {{- range .Values.extraVolumes }}
         - {{- toYaml . | nindent 10 }}
         {{- end }}

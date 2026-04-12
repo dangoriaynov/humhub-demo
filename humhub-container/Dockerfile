@@ -111,18 +111,19 @@ RUN mkdir -p /opt/bitnami/humhub && \
     rm -f /tmp/humhub.tar.gz
 
 COPY rootfs /
-RUN /opt/bitnami/scripts/mysql-client/postunpack.sh
-RUN /opt/bitnami/scripts/apache/postunpack.sh
-RUN /opt/bitnami/scripts/php/postunpack.sh
-RUN /opt/bitnami/scripts/apache-modphp/postunpack.sh
-RUN /opt/bitnami/scripts/humhub/postunpack.sh
 
-# Cleanup and final permissions
-RUN apt-get autoremove --purge -y curl && \
+# Run all postunpack scripts and final cleanup in a single layer to keep
+# the image small and the cache invalidation predictable.
+RUN /opt/bitnami/scripts/mysql-client/postunpack.sh && \
+    /opt/bitnami/scripts/apache/postunpack.sh && \
+    /opt/bitnami/scripts/php/postunpack.sh && \
+    /opt/bitnami/scripts/apache-modphp/postunpack.sh && \
+    /opt/bitnami/scripts/humhub/postunpack.sh && \
+    apt-get autoremove --purge -y curl && \
     apt-get update && apt-get upgrade -y && \
-    apt-get clean && rm -rf /var/lib/apt/lists /var/cache/apt/archives
-RUN chmod g+rwX /opt/bitnami
-RUN find / -perm /6000 -type f -exec chmod a-s {} \; || true
+    apt-get clean && rm -rf /var/lib/apt/lists /var/cache/apt/archives && \
+    chmod g+rwX /opt/bitnami && \
+    find / -perm /6000 -type f -exec chmod a-s {} \; || true
 
 ENV APACHE_HTTPS_PORT_NUMBER="" \
     APACHE_HTTP_PORT_NUMBER="" \
@@ -131,6 +132,11 @@ ENV APACHE_HTTPS_PORT_NUMBER="" \
     PATH="/opt/bitnami/php/bin:/opt/bitnami/php/sbin:/opt/bitnami/apache/bin:/opt/bitnami/mysql/bin:/opt/bitnami/common/bin:$PATH"
 
 EXPOSE 8080 8443
+
+# Persistence volume mount point (declared so docker volume inspect works)
+VOLUME [ "/bitnami/humhub" ]
+
+WORKDIR /opt/bitnami/humhub
 
 USER 1001
 ENTRYPOINT [ "/opt/bitnami/scripts/humhub/entrypoint.sh" ]
