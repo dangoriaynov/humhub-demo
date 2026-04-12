@@ -6,7 +6,7 @@ Automated deployment of [HumHub](https://www.humhub.com) (v1.18.2) on Kubernetes
 
 - Docker 20.10+
 - Docker Compose v2+
-- Helm 3.x (for Kubernetes deployment)
+- Helm 3.x or 4.x (for Kubernetes deployment)
 - kubectl configured with a running cluster (minikube recommended for testing)
 - [Trivy](https://aquasecurity.github.io/trivy/) (for vulnerability scanning)
 
@@ -53,7 +53,7 @@ docker compose up -d
 ```
 
 This starts:
-- **MariaDB** — `bitnami/mariadb:latest` with a `bitnami_humhub` database
+- **MariaDB 12.2.2** — `bitnami/mariadb` (pinned by digest) with a `bitnami_humhub` database
 - **HumHub** — accessible at `http://localhost:80`
 
 Default admin credentials: `admin` / `admin123`

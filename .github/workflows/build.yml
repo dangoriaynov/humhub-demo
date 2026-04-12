@@ -10,10 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install Trivy
         run: |
@@ -32,19 +30,19 @@ jobs:
         run: ./scripts/09-package.sh .
 
       - name: Upload humhub-container.tar.gz
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: humhub-container
           path: humhub-container.tar.gz
 
       - name: Upload humhub-infra.tar.gz
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: humhub-infra
           path: humhub-infra.tar.gz
 
       - name: Upload README.md
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: README
           path: README.md
