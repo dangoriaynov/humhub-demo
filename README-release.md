@@ -28,8 +28,7 @@ tar -xzf humhub-infra.tar.gz
 ## Step 1: Build the Container Image
 
 ```bash
-cd humhub-container/
-docker build -t humhub:1.18.2 .
+docker build -t humhub:1.18.2 humhub-container/
 ```
 
 The build downloads PHP 8.4, Apache 2.4, and MariaDB client from Bitnami Stacksmith, then downloads HumHub 1.18.2 from `download.humhub.com`. All downloads are verified with SHA256 checksums.
@@ -37,7 +36,7 @@ The build downloads PHP 8.4, Apache 2.4, and MariaDB client from Bitnami Stacksm
 ### Multi-Architecture Build
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/humhub:1.18.2 --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/humhub:1.18.2 --push humhub-container/
 ```
 
 ## Step 2: Verify with Docker Compose
@@ -45,8 +44,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/humhub:1
 Before deploying to Kubernetes, verify the container works locally:
 
 ```bash
-cd humhub-infra/
-docker compose up -d
+docker compose -f humhub-infra/docker-compose.yml up -d
 ```
 
 This starts:
@@ -60,10 +58,10 @@ The installation wizard runs automatically on first boot — no manual setup nee
 ### Check Logs
 
 ```bash
-docker compose logs -f humhub
+docker compose -f humhub-infra/docker-compose.yml logs -f humhub
 ```
 
-You should see the setup complete with `** Starting Apache **`.
+You should see the setup complete with `** Starting Apache **`. Press `Ctrl+C` to stop following logs.
 
 ### Verify
 
@@ -73,10 +71,10 @@ Open `http://localhost:80` in a browser. You should see the HumHub login page.
 
 ```bash
 # Stop containers, keep data
-docker compose down
+docker compose -f humhub-infra/docker-compose.yml down
 
 # Stop and remove all data
-docker compose down -v
+docker compose -f humhub-infra/docker-compose.yml down -v
 ```
 
 ### Configuration
@@ -100,13 +98,11 @@ Override environment variables in `docker-compose.yml`:
 ## Step 3: Deploy to Kubernetes with Helm
 
 ```bash
-cd humhub-infra/humhub/
-
 # Download MariaDB and common subcharts
-helm dependency update
+helm dependency update humhub-infra/humhub/
 
-# Install
-helm install humhub . \
+# Install (waits for all pods to be ready before returning)
+helm install humhub humhub-infra/humhub/ \
   --set image.registry="" \
   --set image.repository=humhub \
   --set image.tag=1.18.2 \
@@ -114,7 +110,8 @@ helm install humhub . \
   --set humhubAdminPassword=mypassword \
   --set mariadb.auth.password=dbpassword \
   --set mariadb.auth.rootPassword=rootpassword \
-  --set mariadb.image.tag=latest
+  --set mariadb.image.tag=latest \
+  --wait --timeout 15m
 ```
 
 > **Note:** `image.registry=""` and `image.pullPolicy=Never` are for locally built images. When using a container registry, set `image.registry` and `image.repository` to your registry path and remove the `pullPolicy` override.
@@ -123,8 +120,9 @@ helm install humhub . \
 
 ```bash
 kubectl port-forward svc/humhub 8080:80
-# Open http://127.0.0.1:8080/
 ```
+
+This runs in the foreground. While it is running, open `http://127.0.0.1:8080/` in your browser. Press `Ctrl+C` to stop forwarding.
 
 ### Check Status
 
@@ -218,8 +216,7 @@ This is an educational project. To return your system to its initial state:
 
 ```bash
 # 1. Stop Docker Compose and remove volumes
-cd humhub-infra/
-docker compose down -v
+docker compose -f humhub-infra/docker-compose.yml down -v
 
 # 2. Remove Helm release and persistent data
 helm uninstall humhub
