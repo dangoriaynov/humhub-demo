@@ -1,0 +1,29 @@
+CHART NAME: {{ .Chart.Name }}
+CHART VERSION: {{ .Chart.Version }}
+APP VERSION: {{ .Chart.AppVersion }}
+
+** Please be patient while the chart is being deployed **
+
+1. Get the HumHub URL:
+
+{{- if .Values.ingress.enabled }}
+  HumHub URL: http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.hostname }}
+{{- else if eq .Values.service.type "NodePort" }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "humhub.fullname" . }})
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo "HumHub URL: http://$NODE_IP:$NODE_PORT/"
+{{- else if eq .Values.service.type "LoadBalancer" }}
+  NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+  Watch the status with: kubectl get svc --namespace {{ .Release.Namespace }} -w {{ include "humhub.fullname" . }}
+
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "humhub.fullname" . }} --template "{{ "{{" }}range .status.loadBalancer.ingress{{ "}}" }}{{ "{{" }}.ip{{ "}}" }}{{ "{{" }}end{{ "}}" }}")
+  echo "HumHub URL: http://$SERVICE_IP:{{ .Values.service.ports.http }}/"
+{{- else }}
+  kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "humhub.fullname" . }} 8080:{{ .Values.service.ports.http }}
+  echo "HumHub URL: http://127.0.0.1:8080/"
+{{- end }}
+
+2. Login with the following credentials:
+
+  echo Username: {{ .Values.humhubAdminLogin }}
+  echo Password: $(kubectl get secret --namespace {{ .Release.Namespace }} {{ include "humhub.fullname" . }} -o jsonpath="{.data.humhub-password}" | base64 -d)

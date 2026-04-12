@@ -1,0 +1,44 @@
+# Copyright Bitnami-pattern custom build
+# SPDX-License-Identifier: APACHE-2.0
+
+services:
+  mariadb:
+    image: docker.io/bitnami/mariadb:latest
+    volumes:
+      - 'mariadb_data:/bitnami/mariadb'
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+      - MARIADB_USER=bn_humhub
+      - MARIADB_DATABASE=bitnami_humhub
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  humhub:
+    image: humhub:1.18.2
+    ports:
+      - '80:8080'
+      - '443:8443'
+    volumes:
+      - 'humhub_data:/bitnami/humhub'
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+      - HUMHUB_DATABASE_HOST=mariadb
+      - HUMHUB_DATABASE_PORT_NUMBER=3306
+      - HUMHUB_DATABASE_USER=bn_humhub
+      - HUMHUB_DATABASE_NAME=bitnami_humhub
+      - HUMHUB_ADMIN_LOGIN=admin
+      - HUMHUB_ADMIN_PASSWORD=admin123
+      - HUMHUB_ADMIN_EMAIL=admin@example.com
+      - HUMHUB_SITE_NAME=HumHub
+
+volumes:
+  mariadb_data:
+    driver: local
+  humhub_data:
+    driver: local

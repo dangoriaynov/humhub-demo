@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "humhub.fullname" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels: {{- include "humhub.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels: {{- include "humhub.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels: {{- include "humhub.labels" . | nindent 8 }}
+    spec:
+      {{- if .Values.podSecurityContext.enabled }}
+      securityContext:
+        fsGroup: {{ .Values.podSecurityContext.fsGroup }}
+      {{- end }}
+      serviceAccountName: {{ include "humhub.serviceAccountName" . }}
+      containers:
+        - name: humhub
+          image: {{ include "humhub.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.containerSecurityContext.enabled }}
+          securityContext:
+            runAsUser: {{ .Values.containerSecurityContext.runAsUser }}
+            runAsNonRoot: {{ .Values.containerSecurityContext.runAsNonRoot }}
+          {{- end }}
+          env:
+            - name: ALLOW_EMPTY_PASSWORD
+              value: "yes"
+            - name: HUMHUB_DATABASE_HOST
+              value: {{ include "humhub.databaseHost" . | quote }}
+            - name: HUMHUB_DATABASE_PORT_NUMBER
+              value: {{ include "humhub.databasePort" . | quote }}
+            - name: HUMHUB_DATABASE_NAME
+              value: {{ include "humhub.databaseName" . | quote }}
+            - name: HUMHUB_DATABASE_USER
+              value: {{ include "humhub.databaseUser" . | quote }}
+            - name: HUMHUB_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "humhub.databaseSecretName" . }}
+                  key: mariadb-password
+            - name: HUMHUB_ADMIN_LOGIN
+              value: {{ .Values.humhubAdminLogin | quote }}
+            - name: HUMHUB_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "humhub.secretName" . }}
+                  key: humhub-password
+            - name: HUMHUB_ADMIN_EMAIL
+              value: {{ .Values.humhubAdminEmail | quote }}
+            - name: HUMHUB_SITE_NAME
+              value: {{ .Values.humhubSiteName | quote }}
+            - name: HUMHUB_SKIP_BOOTSTRAP
+              value: {{ .Values.humhubSkipBootstrap | quote }}
+            {{- range .Values.extraEnvVars }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPorts.http }}
+            - name: https
+              containerPort: {{ .Values.containerPorts.https }}
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.livenessProbe.httpGet.path }}
+              port: {{ .Values.livenessProbe.httpGet.port }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+            successThreshold: {{ .Values.livenessProbe.successThreshold }}
+          {{- end }}
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessProbe.httpGet.path }}
+              port: {{ .Values.readinessProbe.httpGet.port }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+            successThreshold: {{ .Values.readinessProbe.successThreshold }}
+          {{- end }}
+          {{- if .Values.resources }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: humhub-data
+              mountPath: /bitnami/humhub
+            {{- range .Values.extraVolumeMounts }}
+            - {{- toYaml . | nindent 14 }}
+            {{- end }}
+      volumes:
+        - name: humhub-data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (include "humhub.fullname" .) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- range .Values.extraVolumes }}
+        - {{- toYaml . | nindent 10 }}
+        {{- end }}

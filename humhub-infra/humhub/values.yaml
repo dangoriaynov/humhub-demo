@@ -1,0 +1,139 @@
+## @section Global parameters
+## Global Docker image parameters
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+## @section HumHub image parameters
+image:
+  registry: docker.io
+  repository: your-registry/humhub
+  tag: "1.18.2"
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+## @section HumHub configuration parameters
+humhubAdminLogin: admin
+humhubAdminPassword: ""
+humhubAdminEmail: admin@example.com
+humhubSiteName: "HumHub"
+humhubSkipBootstrap: false
+
+## @section HumHub deployment parameters
+replicaCount: 1
+
+containerPorts:
+  http: 8080
+  https: 8443
+
+resources:
+  limits: {}
+  requests:
+    cpu: 300m
+    memory: 512Mi
+
+podSecurityContext:
+  enabled: true
+  fsGroup: 1001
+
+containerSecurityContext:
+  enabled: true
+  runAsUser: 1001
+  runAsNonRoot: true
+
+livenessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 120
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+  successThreshold: 1
+
+readinessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 6
+  successThreshold: 1
+
+## @section Traffic exposure parameters
+service:
+  type: ClusterIP
+  ports:
+    http: 80
+    https: 443
+  nodePorts:
+    http: ""
+    https: ""
+
+ingress:
+  enabled: false
+  hostname: humhub.local
+  path: /
+  pathType: Prefix
+  annotations: {}
+  tls: false
+  extraHosts: []
+  extraTls: []
+
+## @section Persistence parameters
+persistence:
+  enabled: true
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi
+  annotations: {}
+  existingClaim: ""
+
+## @section Database parameters
+mariadb:
+  enabled: true
+  auth:
+    database: bitnami_humhub
+    username: bn_humhub
+    password: ""
+    rootPassword: ""
+  primary:
+    persistence:
+      enabled: true
+      size: 8Gi
+
+externalDatabase:
+  host: ""
+  port: 3306
+  user: bn_humhub
+  password: ""
+  database: bitnami_humhub
+  existingSecret: ""
+
+## @section NetworkPolicy parameters
+networkPolicy:
+  enabled: false
+
+## @section ServiceAccount parameters
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automountServiceAccountToken: false
+
+## @section Pod Disruption Budget parameters
+pdb:
+  create: false
+  minAvailable: 1
+  maxUnavailable: ""
+
+## @section Other parameters
+extraDeploy: []
+extraEnvVars: []
+extraVolumes: []
+extraVolumeMounts: []

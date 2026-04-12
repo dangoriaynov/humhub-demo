@@ -1,0 +1,16 @@
+# IDE
+.idea/
+
+# Tool configs
+.claude/
+
+# Design docs (internal)
+docs/
+
+# Helm chart dependencies (downloaded at deploy time)
+humhub-infra/humhub/charts/
+humhub-infra/humhub/Chart.lock
+
+# Build artifacts
+*.tar.gz
+trivy-report.json

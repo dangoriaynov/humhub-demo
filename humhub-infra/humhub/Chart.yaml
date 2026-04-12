@@ -1,0 +1,24 @@
+apiVersion: v2
+name: humhub
+description: HumHub - The flexible Open Source Social Network Kit
+type: application
+version: 0.1.0
+appVersion: "1.18.2"
+home: https://www.humhub.com
+sources:
+  - https://github.com/humhub/humhub
+maintainers:
+  - name: Custom Build
+keywords:
+  - humhub
+  - social-network
+  - cms
+  - php
+dependencies:
+  - name: mariadb
+    version: "22.x.x"
+    repository: oci://registry-1.docker.io/bitnamicharts
+    condition: mariadb.enabled
+  - name: common
+    version: "2.x.x"
+    repository: oci://registry-1.docker.io/bitnamicharts

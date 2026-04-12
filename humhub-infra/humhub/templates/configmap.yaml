@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "humhub.fullname" . }}-config
+  namespace: {{ .Release.Namespace | quote }}
+  labels: {{- include "humhub.labels" . | nindent 4 }}
+data:
+  humhub-vhost.conf: |
+    <VirtualHost *:8080>
+        ServerName localhost
+        DocumentRoot /opt/bitnami/humhub
+
+        <Directory /opt/bitnami/humhub>
+            Options -Indexes +FollowSymLinks
+            AllowOverride All
+            Require all granted
+        </Directory>
+
+        ErrorLog /opt/bitnami/apache/logs/humhub-error.log
+        CustomLog /opt/bitnami/apache/logs/humhub-access.log combined
+    </VirtualHost>
