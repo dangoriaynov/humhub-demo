@@ -40,3 +40,9 @@ jobs:
         with:
           name: humhub-infra
           path: humhub-infra.tar.gz
+
+      - name: Upload README.md
+        uses: actions/upload-artifact@v4
+        with:
+          name: README
+          path: README.md
