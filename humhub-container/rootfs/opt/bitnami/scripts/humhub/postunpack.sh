@@ -26,16 +26,21 @@ done
 # Set permissions for non-root
 chmod -R g+rwX "$HUMHUB_BASE_DIR" "$HUMHUB_VOLUME_DIR"
 
-# Configure Apache for non-root: comment out User/Group directives
-# (Apache can't setuid when running as UID 1001)
-if [[ -f "/opt/bitnami/apache/conf/httpd.conf" ]]; then
-    sed -i 's/^User daemon/#User daemon/' "/opt/bitnami/apache/conf/httpd.conf"
-    sed -i 's/^Group daemon/#Group daemon/' "/opt/bitnami/apache/conf/httpd.conf"
-fi
-
-# Create home directory for humhub user
-ensure_dir_exists /home/humhub
-chmod g+rwX /home/humhub
+# Register installer console commands via user-level console config.
+# The installer module in HumHub 1.18.x does not include a consoleControllerMap
+# in its config.php, so the CLI commands (installer/write-db-config, etc.) are
+# not discoverable. HumHub's BootstrapService merges protected/config/console.php
+# into the Yii console app config, so we add the mapping there without touching
+# HumHub's own source files.
+info "Registering installer console commands..."
+cat > "${HUMHUB_BASE_DIR}/protected/config/console.php" <<'EOF'
+<?php
+return [
+    "controllerMap" => [
+        "installer" => "humhub\\modules\\installer\\commands\\InstallController",
+    ],
+];
+EOF
 
 # Configure Apache vhost for HumHub
 ln -sf /opt/bitnami/apache/conf/vhosts/humhub-vhost.conf /opt/bitnami/apache/conf/vhosts/00_humhub-vhost.conf 2>/dev/null || true

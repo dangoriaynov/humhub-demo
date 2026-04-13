@@ -107,7 +107,7 @@ Override environment variables in `docker-compose.yml`:
 | `HUMHUB_ADMIN_EMAIL` | `admin@example.com` | Admin email |
 | `HUMHUB_SITE_NAME` | `HumHub` | Site display name |
 | `HUMHUB_SKIP_BOOTSTRAP` | `false` | Skip initial setup wizard |
-| `ALLOW_EMPTY_PASSWORD` | (unset) | Allow empty passwords (dev only) |
+| `ALLOW_EMPTY_PASSWORD` | `yes` | Allow empty DB password (dev only) |
 
 ### Stop Compose
 
@@ -328,4 +328,4 @@ rm -rf humhub-infra/humhub/charts/ humhub-infra/humhub/Chart.lock
 - **Wizard automated via Yii CLI**  - uses HumHub's built-in installer commands, verified from source
 - **MariaDB over MySQL**  - Bitnami removed `bitnami/mysql` from Docker Hub (Aug 2025); MariaDB is a drop-in replacement, supported by HumHub
 - **Bitnami Stacksmith tarballs**  - PHP, Apache, MariaDB client downloaded from `downloads.bitnami.com` with SHA256 verification
-- **Non-root container**  - runs as UID 1001 with NSS wrapper for OpenShift compatibility
+- **Non-root container**  - runs as UID 1001; no NSS wrapper needed (HumHub does not require a named system user)
