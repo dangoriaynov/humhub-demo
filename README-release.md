@@ -152,7 +152,7 @@ helm status humhub
 | `image.repository` | `your-registry/humhub` | Container image repository |
 | `image.tag` | `1.18.2` | Container image tag |
 | `humhubAdminLogin` | `admin` | Admin username |
-| `humhubAdminPassword` | `""` | Admin password |
+| `humhubAdminPassword` | `""` | Admin password. **Required**: the chart does not install without it |
 | `humhubSiteName` | `HumHub` | Site name |
 | `persistence.enabled` | `true` | Enable persistent storage |
 | `persistence.size` | `10Gi` | PVC size |
