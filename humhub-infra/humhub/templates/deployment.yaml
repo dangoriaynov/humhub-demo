@@ -35,8 +35,6 @@ spec:
             runAsNonRoot: {{ .Values.containerSecurityContext.runAsNonRoot }}
           {{- end }}
           env:
-            - name: ALLOW_EMPTY_PASSWORD
-              value: "yes"
             - name: HUMHUB_DATABASE_HOST
               value: {{ include "humhub.databaseHost" . | quote }}
             - name: HUMHUB_DATABASE_PORT_NUMBER

@@ -15,6 +15,7 @@ image:
 
 ## @section HumHub configuration parameters
 humhubAdminLogin: admin
+## Required (unless humhubSkipBootstrap is true): the chart does not install with an empty admin password
 humhubAdminPassword: ""
 humhubAdminEmail: admin@example.com
 humhubSiteName: "HumHub"
